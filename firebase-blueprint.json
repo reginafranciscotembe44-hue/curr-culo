@@ -1,0 +1,77 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Public profile configuration for a user in AplyPro.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The unique Firebase Auth UID." },
+        "username": { "type": "string", "description": "Unique handle (e.g., @tembe)." },
+        "displayName": { "type": "string", "description": "Display name on the bio page." },
+        "bio": { "type": "string", "description": "Short description." },
+        "avatarUrl": { "type": "string", "format": "uri", "description": "URL to the avatar image." },
+        "themeId": { "type": "string", "description": "ID of the selected theme." },
+        "socialLinks": { 
+          "type": "object", 
+          "description": "Map of platform keys to URLs (e.g., instagram: 'url')." 
+        },
+        "cvText": { "type": "string", "description": "Original CV text." },
+        "cvImproved": { "type": "string", "description": "AI improved CV text." },
+        "cvFeedback": { "type": "string", "description": "AI suggestions for the CV." },
+        "cvDesign": { "type": "string", "enum": ["standard", "modern", "minimal"], "description": "Selected PDF template design." },
+        "cvCompanyType": { "type": "string", "enum": ["private", "public", "startup"], "description": "Target company category." },
+        "cvTargetRole": { "type": "string", "description": "The specific job title the user is applying for." },
+        "cvScoreBefore": { "type": "number", "description": "CV score from 0-100 before improvement." },
+        "cvProbabilityBefore": { "type": "number", "description": "Contact probability from 0-100 before improvement." },
+        "cvScoreAfter": { "type": "number", "description": "CV score from 0-100 after improvement." },
+        "cvProbabilityAfter": { "type": "number", "description": "Contact probability from 0-100 after improvement." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "username", "createdAt"]
+    },
+    "Collection": {
+      "title": "Link Collection",
+      "description": "A group of links on the user's bio page.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Section title (optional)." },
+        "type": { "type": "string", "enum": ["grid", "list", "carousel"] },
+        "order": { "type": "number", "description": "Order of appearance." },
+        "ownerId": { "type": "string", "description": "UID of the user." }
+      },
+      "required": ["ownerId", "order"]
+    },
+    "Link": {
+      "title": "Individual Link",
+      "description": "A single link inside a collection.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "UID of the user." },
+        "collectionId": { "type": "string", "description": "ID of the parent collection." },
+        "title": { "type": "string", "description": "Title of the link." },
+        "url": { "type": "string", "format": "uri", "description": "Destination URL." },
+        "thumbnailUrl": { "type": "string", "format": "uri", "description": "Optional image." },
+        "iconName": { "type": "string", "description": "Lucide icon name." },
+        "isActive": { "type": "boolean" },
+        "order": { "type": "number" },
+        "clickCount": { "type": "number" }
+      },
+      "required": ["ownerId", "collectionId", "title", "url", "order"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Global user profiles."
+    },
+    "/users/{userId}/collections/{collectionId}": {
+      "schema": "Collection",
+      "description": "Groups for organization."
+    },
+    "/users/{userId}/collections/{collectionId}/links/{linkId}": {
+      "schema": "Link",
+      "description": "Actual links."
+    }
+  }
+}

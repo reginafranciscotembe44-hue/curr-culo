@@ -1,0 +1,81 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // User Profile Validation
+    function isValidUser(data) {
+      return data.userId == request.auth.uid 
+        && data.username is string && data.username.size() >= 3 && data.username.size() <= 30
+        && data.username.matches('^[a-z0-9_]+$')
+        && (data.displayName == null || (data.displayName is string && data.displayName.size() <= 50))
+        && (data.bio == null || (data.bio is string && data.bio.size() <= 200))
+        && data.createdAt == request.time;
+    }
+
+    // Username mapping for uniqueness check
+    match /usernames/{username} {
+      allow read: if true;
+      allow create: if isSignedIn() 
+        && incoming().uid == request.auth.uid
+        && username.matches('^[a-z0-9_]+$');
+      allow delete: if isSignedIn() && existing().uid == request.auth.uid;
+    }
+
+    // Profiles
+    match /users/{userId} {
+      allow read: if true;
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) 
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'username', 'displayName', 'bio', 'avatarUrl', 'themeId', 
+            'socialLinks', 'cvText', 'cvImproved', 'cvFeedback', 
+            'cvDesign', 'cvCompanyType', 'cvTargetRole',
+            'cvScoreBefore', 'cvProbabilityBefore', 'cvScoreAfter', 'cvProbabilityAfter',
+            'isPro', 'plan', 'paymentPhone', 'paymentMethod',
+            'updatedAt'
+          ])
+        )
+        && incoming().updatedAt == request.time;
+
+      // Collections
+      match /collections/{collectionId} {
+        allow read: if true;
+        allow write: if isOwner(userId);
+        
+        // Links
+        match /links/{linkId} {
+          allow read: if true;
+          allow write: if isOwner(userId);
+        }
+      }
+    }
+  }
+}
